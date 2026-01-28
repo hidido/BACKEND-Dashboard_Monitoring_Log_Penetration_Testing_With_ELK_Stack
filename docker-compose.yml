@@ -1,0 +1,35 @@
+version: '3'
+services:
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:7.17.0
+    container_name: vinix-es
+    environment:
+      - node.name=es01
+      - discovery.type=single-node
+      - "ES_JAVA_OPTS=-Xms512m -Xmx512m"
+      - http.cors.enabled=true
+      - http.cors.allow-origin="*"
+      - http.cors.allow-headers=X-Requested-With,Content-Type,Content-Length,Authorization
+    ports:
+      - "9200:9200"
+    networks:
+      - vinix-net
+
+  logstash:
+    image: docker.elastic.co/logstash/logstash:7.17.0
+    container_name: vinix-logstash
+    user: root  # Tetap pakai root agar aman dari permission issue
+    volumes:
+      - //d/Stupen-VINIX7/vinix-elk-backend/logstash/config/logstash.conf:/usr/share/logstash/pipeline/logstash.conf
+      # PERUBAHAN DI SINI: Kita mount foldernya, bukan filenya
+      - //d/Stupen-VINIX7/vinix-elk-backend/log_data/:/usr/share/logstash/ingest_data/
+    ports:
+      - "5044:5044"
+    networks:
+      - vinix-net
+    depends_on:
+      - elasticsearch
+
+networks:
+  vinix-net:
+    driver: bridge
